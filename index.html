@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مفاجأة</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(160deg, #faf6f0 0%, #efe4d6 100%);
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      color: #3a2520;
+      padding: 20px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: 0 16px 38px rgba(58, 37, 32, 0.14);
+      border: 1px solid #e7d8c6;
+    }
+
+    .step {
+      display: none;
+    }
+
+    .step.active {
+      display: block;
+    }
+
+    p.prompt-text {
+      font-size: 21px;
+      line-height: 1.7;
+      font-weight: 700;
+      margin-bottom: 24px;
+    }
+
+    button.main-btn {
+      background: #b83227;
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 26px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    button.main-btn:hover {
+      background: #94231a;
+    }
+
+    button.main-btn:active {
+      transform: scale(0.98);
+    }
+
+    .view-box {
+      margin-top: 8px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #1b1817;
+      aspect-ratio: 3 / 4;
+      max-height: 420px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+      display: block;
+    }
+
+    .fallback-msg {
+      color: #f3ece4;
+      font-size: 16px;
+      line-height: 1.7;
+      padding: 20px;
+      display: none;
+    }
+
+    .close-wrap {
+      margin-top: 16px;
+    }
+
+    button.sub-btn {
+      background: #efe6dc;
+      color: #3a2520;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.sub-btn:hover {
+      background: #e2d4c5;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="step1" class="step active">
+      <p class="prompt-text">اكبس لتعرف مين اجمل حد بالعالم</p>
+      <button id="toStep2Btn" class="main-btn" type="button">اكبس هنا</button>
+    </div>
+
+    <div id="step2" class="step">
+      <p class="prompt-text">لاتستعجلي بس احمد بقلك اكبسي كمان مرا</p>
+      <button id="toStep3Btn" class="main-btn" type="button">اكبسي كمان مرا</button>
+    </div>
+
+    <div id="step3" class="step">
+      <div class="view-box">
+        <video id="liveFeed" autoplay playsinline muted></video>
+        <div id="fallbackMsg" class="fallback-msg">تعذر إظهار المشهد في هذا المتصفح.</div>
+      </div>
+      <div class="close-wrap">
+        <button id="closeBtn" class="sub-btn" type="button">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const step1 = document.getElementById("step1");
+    const step2 = document.getElementById("step2");
+    const step3 = document.getElementById("step3");
+    const toStep2Btn = document.getElementById("toStep2Btn");
+    const toStep3Btn = document.getElementById("toStep3Btn");
+    const closeBtn = document.getElementById("closeBtn");
+    const liveFeed = document.getElementById("liveFeed");
+    const fallbackMsg = document.getElementById("fallbackMsg");
+
+    let activeStream = null;
+
+    function showStep(target) {
+      [step1, step2, step3].forEach((el) => el.classList.remove("active"));
+      target.classList.add("active");
+    }
+
+    function stopFeed() {
+      if (activeStream) {
+        activeStream.getTracks().forEach((track) => track.stop());
+        activeStream = null;
+      }
+      liveFeed.srcObject = null;
+    }
+
+    async function startFeed() {
+      fallbackMsg.style.display = "none";
+      liveFeed.style.display = "block";
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        liveFeed.style.display = "none";
+        fallbackMsg.style.display = "block";
+        return;
+      }
+
+      try {
+        activeStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+          audio: false
+        });
+        liveFeed.srcObject = activeStream;
+      } catch (err) {
+        liveFeed.style.display = "none";
+        fallbackMsg.style.display = "block";
+      }
+    }
+
+    toStep2Btn.addEventListener("click", () => {
+      showStep(step2);
+    });
+
+    toStep3Btn.addEventListener("click", async () => {
+      showStep(step3);
+      await startFeed();
+    });
+
+    closeBtn.addEventListener("click", () => {
+      stopFeed();
+      showStep(step1);
+    });
+  </script>
+</body>
+</html>
